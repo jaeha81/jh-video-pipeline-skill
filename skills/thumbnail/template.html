@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>현장수첩 썸네일</title>
+<style>
+@font-face {
+  font-family: FieldNote;
+  src: local("Malgun Gothic Bold"), local("맑은 고딕 Bold");
+  font-weight: 900;
+  font-style: normal;
+}
+html, body {
+  margin: 0;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background: #14120E;
+}
+#stage {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background: #14120E;
+  color: #F2EBDD;
+  font-family: FieldNote, "Malgun Gothic", sans-serif;
+  font-weight: 900;
+  font-synthesis: none;
+}
+#chip {
+  position: absolute;
+  left: 28px;
+  top: 20px;
+  padding: 6px 14px 8px;
+  background: #D4AF37;
+  color: #14120E;
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#copy {
+  position: absolute;
+  left: 0;
+  top: 104px;
+  width: 1066px;
+  height: 588px;
+  padding-left: 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px;
+  overflow: visible;
+}
+#top, #bottom {
+  display: inline-block;
+  width: max-content;
+  margin: 0;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#top { color: #F2EBDD; }
+#bottom {
+  margin-left: -8px;
+  padding: 4px 8px 6px;
+  background: #D4AF37;
+  color: #14120E;
+}
+/* 오른쪽 아래는 비움. 재생시간 표시가 덮는다. */
+#icon {
+  position: absolute;
+  top: 158px;
+  right: 32px;
+  width: 340px;
+  height: 380px;
+  display: block;
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="chip"></div>
+  <div id="copy">
+    <div id="top"></div>
+    <div id="bottom"></div>
+  </div>
+  <svg id="icon" viewBox="0 0 340 380" fill="none" stroke="#F2EBDD" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g id="glyph"></g>
+  </svg>
+</div>
+<script>
+const ICONS = {
+  memo: '<rect x="78" y="24" width="184" height="332"/><path d="M120 24 V356"/><path d="M142 96 H236"/><path d="M142 148 H236"/><path d="M142 200 H214"/><path d="M142 252 H236"/><path d="M142 304 H200"/>',
+  toolbox: '<path d="M146 128 V104 H122 V76 H218 V104 H194 V128"/><rect x="48" y="128" width="244" height="58"/><rect x="28" y="186" width="284" height="120"/><rect x="152" y="170" width="36" height="32"/>',
+  terminal: '<rect x="20" y="36" width="300" height="308" rx="12"/><path d="M20 96 H320"/><path d="M62 176 L114 220 L62 264"/><path d="M140 264 H230"/>',
+  phone: '<rect x="95" y="16" width="150" height="348" rx="22"/><path d="M140 52 H200"/><path d="M146 328 H194"/>',
+  stack: '<rect x="92" y="28" width="210" height="236"/><rect x="58" y="62" width="210" height="248"/><rect x="24" y="102" width="210" height="252"/><path d="M48 168 H210"/><path d="M48 212 H190"/><path d="M48 256 H210"/><path d="M48 300 H168"/>',
+  blueprint: '<path d="M28 28 H226 L312 114 V352 H28 Z"/><path d="M226 28 V114 H312"/><rect x="60" y="148" width="176" height="124"/><path d="M148 148 V272"/><path d="M60 304 H248"/><path d="M60 294 V314"/><path d="M248 294 V314"/>'
+};
+
+function chars(text) {
+  return Array.from(text).length;
+}
+
+function applySize(size) {
+  document.getElementById("top").style.fontSize = size + "px";
+  document.getElementById("bottom").style.fontSize = size + "px";
+}
+
+function boxes() {
+  return {
+    stage: document.getElementById("stage").getBoundingClientRect(),
+    copy: document.getElementById("copy").getBoundingClientRect(),
+    icon: document.getElementById("icon").getBoundingClientRect(),
+    top: document.getElementById("top").getBoundingClientRect(),
+    bottom: document.getElementById("bottom").getBoundingClientRect()
+  };
+}
+
+function fits(limitRight) {
+  const b = boxes();
+  const insideH = b.top.top >= b.copy.top - 0.5 && b.bottom.bottom <= b.copy.bottom + 0.5;
+  const insideL = b.top.left >= b.stage.left + 8 && b.bottom.left >= b.stage.left + 4;
+  const insideR = b.top.right <= limitRight + 0.5 && b.bottom.right <= limitRight + 0.5;
+  const clearIcon = b.top.right <= b.icon.left - 8 && b.bottom.right <= b.icon.left - 8;
+  return insideH && insideL && insideR && clearIcon;
+}
+
+window.fill = function (spec) {
+  if (!spec || typeof spec !== "object") throw new Error("spec 이 없습니다");
+  const top = spec.top;
+  const bottom = spec.bottom;
+  const icon = spec.icon;
+  const episode = spec.episode;
+  if (typeof top !== "string" || typeof bottom !== "string") throw new Error("윗줄과 아랫줄은 글자여야 합니다");
+  if (!top.trim() || !bottom.trim()) throw new Error("윗줄 또는 아랫줄이 비어 있습니다");
+  if (/[\r\n\t]/.test(top) || /[\r\n\t]/.test(bottom)) throw new Error("글자는 한 줄만 넣을 수 있습니다");
+  if (typeof icon !== "string" || !Object.prototype.hasOwnProperty.call(ICONS, icon)) {
+    throw new Error("아이콘은 memo, toolbox, terminal, phone, stack, blueprint 중 하나여야 합니다");
+  }
+  if (!Number.isInteger(episode) || episode < 1) throw new Error("편 번호는 1 이상의 정수여야 합니다");
+
+  document.getElementById("chip").textContent = "현장수첩 " + episode + "편";
+  document.getElementById("top").textContent = top;
+  document.getElementById("bottom").textContent = bottom;
+  document.getElementById("glyph").innerHTML = ICONS[icon];
+
+  const stage = document.getElementById("stage").getBoundingClientRect();
+  const iconBox = document.getElementById("icon").getBoundingClientRect();
+  const targetRight = stage.left + stage.width * 2 / 3;
+  const hardRight = iconBox.left - 10;
+  const floor = (chars(top) > 6 || chars(bottom) > 6) ? 120 : 170;
+
+  function search(limitRight) {
+    for (let size = 320; size >= floor; size -= 1) {
+      applySize(size);
+      if (fits(limitRight)) return size;
+    }
+    return 0;
+  }
+
+  let fontSize = search(targetRight);
+  let limit = "left-2-3";
+  if (!fontSize) {
+    fontSize = search(hardRight);
+    limit = "before-icon";
+  }
+  if (!fontSize) {
+    applySize(floor);
+    const b = boxes();
+    const why = floor === 170
+      ? "6자 이하는 170px보다 작게 줄이지 않습니다"
+      : "120px보다 작게 줄이지 않습니다";
+    throw new Error(
+      "글자가 칸을 넘습니다. " + why +
+      ". 최소 " + floor + "px, 윗줄 " + Math.round(b.top.width) +
+      "px, 아랫줄 " + Math.round(b.bottom.width) +
+      "px, 아이콘 앞 " + Math.round(hardRight - stage.left) + "px"
+    );
+  }
+
+  const b = boxes();
+  const layout = {
+    fontSize: fontSize,
+    floor: floor,
+    limit: limit,
+    topWidth: Math.round(b.top.width),
+    bottomWidth: Math.round(b.bottom.width),
+    fontFamily: getComputedStyle(document.getElementById("top")).fontFamily,
+    fontWeight: getComputedStyle(document.getElementById("top")).fontWeight
+  };
+  window.__layout = layout;
+  return layout;
+};
+</script>
+</body>
+</html>

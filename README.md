@@ -10,6 +10,7 @@
 | `footage` | 무료 소재 영상 찾기 (Pixabay, Pexels) |
 | `motion` | 글·도형 모션 장면 그리기 (OpenCV, Pillow) |
 | `render` | 자막·음성·음악을 합쳐 영상 완성 (ffmpeg) |
+| `thumbnail` | 글자만 바꿔 1280x720 썸네일 jpg 한 장 찍기 (`render_thumbnail(spec, out)`) |
 | `shorts` | 롱폼에서 쇼츠 만들기 |
 | `story_check` | 공개 전 점검: 금액·키·ID 같은 민감 글자 찾기 |
 | `video_qc` | 완성본 검수: 정지 구간 측정과 시각 판정 |
@@ -20,6 +21,7 @@
 - `ffmpeg`, `ffprobe` (PATH 에 있어야 합니다)
 - 파이썬 패키지: `numpy`, `opencv-python`, `Pillow`, `edge-tts`
 - 선택: `yt-dlp` (source), 명령줄 AI 도구 `claude` (script·footage), `codex` (video_qc)
+- 선택: 썸네일 단계는 `playwright` 와 Microsoft Edge 가 필요합니다. 틀의 글꼴은 Windows 의 「맑은 고딕 Bold」를 씁니다.
 - 선택: 소재 검색 키 `PIXABAY_API_KEY`, `PEXELS_API_KEY` — `example.env` 를 참고해 본인 값을 환경변수로 설정합니다. 키는 저장소에 올리지 마세요.
 
 ## 실행 방법
@@ -41,8 +43,6 @@ run({"id": 1}, lambda pct, msg: print(pct, msg))
 
 - `assets/logo.png` — 영상 모서리 로고. 없으면 로고 없이 만듭니다.
 - `assets/music/bgm.m4a` — 배경음악. 저작권 있는 음악은 올리지 마세요.
-- `skills/thumbnail/` — 썸네일 단계. 없으면 `render` 가 "썸네일 생성 실패" 경고만 남기고 계속합니다.
-- `skills/motion/arts/p2~p8.py` — 추가 장면 그림 코드. 기본 그림은 `motion/notebook.py` 에 들어 있습니다.
 - `skills/narration/pronounce.json` — 발음 사전. 비어 있는 `{}` 상태이며 `{"표기": "읽는 소리"}` 모양으로 채우면 됩니다.
 
 `server/db.py` 는 데이터 폴더 위치(`DATA_DIR`)만 정하는 작은 도우미입니다.
